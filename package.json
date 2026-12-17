@@ -1,0 +1,14 @@
+{
+  "name": "puu-forest-walk",
+  "version": "1.0.0",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node build.js",
+    "start": "node serve.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.4",
+    "three": "0.128.0"
+  }
+}

@@ -15,15 +15,15 @@ The trees are not modelled by hand or generated from a shape grammar. They come 
 - **A forest from a few specimens.** The 548 placed trees reuse the seven recordings with instancing, three levels of detail and per-shoot culling near the camera.
 - **One look on two engines.** The scene and shaders were authored in Godot. A narrow translator converts those shaders for Three.js, and the browser frames match the native Godot frames to within 0.56 on a 0–255 scale, averaged over 11 views.
 
-### Work in progress: smaller recordings
+### Recording format
 
-The recordings in this demo use the first format, PUF3: 11.5 MB for the seven trees. A successor, PUF4, is being built and measured against reference frames:
+Each tree file starts with the `PUF4` marker and a little-endian 32-bit expanded size. A zlib stream holds length-prefixed blocks, beginning with a JSON header. A compact table stores each shoot once, and time batches refer to its table entry by index.
 
-- each shoot is stored once instead of once per time batch;
-- tracks become keyframes stored relative to the part they grow from, so nothing can detach whatever the chosen accuracy;
-- branch tubes are built in the vertex shader from compact ring records instead of stored meshes.
+Sparse keyframes are relative to the parent ring or supporting segment, so branches and shoots stay attached at every quality setting. Eight-byte ring records carry orientation, bark distance, branch order and flags. The vertex shader builds the branch tubes from these records and the decoded poses.
 
-So far that brings the same forest to 3.2 MB with no visible change. The demo will move to PUF4 once the frame-time cost of the shader-built branches is settled.
+The bake quality sets an angular tolerance for position and a fractional tolerance for radius or scale. The seven recordings take **3.14 MB** at the shipped 0.6°/0.75% setting, down from **11.54 MB** in PUF3. Across 44 frames compared with the 0.05°/0.1% PUF4 reference, the mean absolute RGB error was 0.168 on a 0–255 scale and the 99th-percentile pixel error was 3.
+
+The recordings were baked by the private Puu tools.
 
 ## Controls
 
@@ -44,25 +44,26 @@ Address options: `?tour` starts a guided walk, `?quality=fast` helps on slower m
 
 ## Run it locally
 
-The site is static. Serve the folder over HTTP and open it:
+With Node.js 24, build and serve the site:
 
 ```sh
-python3 -m http.server 8000
-# then open http://localhost:8000/
+npm ci
+npm run build
+npm start
 ```
 
-Opening `index.html` straight from disk does not work, because the player fetches `data/*.puu` with relative URLs.
+Open http://127.0.0.1:4176/. The player fetches recordings over HTTP using relative URLs. The built site is in `dist/`.
 
 ## What is in this repository
 
 | Path | What it is |
 |---|---|
-| `index.html`, `walk.css` | page and interface |
-| `walk.js` | the bundled player: recording decoder, Three.js r128 renderer, translated shaders, walking, sound |
-| `data/*.puu` | the seven tree recordings, plus terrain, ground cover, bark, sounds and the world layout |
+| `index.html`, `walk.css`, `mark.png` | page, interface and icon |
+| `src/` | readable ES modules for the decoder, Three.js r128 renderer, walking, interface and sound |
+| `shaders/` | GLSL generated from the Puu Godot forest shaders |
+| `data/` | the seven PUF4 recordings, terrain, ground cover, bark, sounds, world layout, species colours and camera views |
+| `build.js`, `serve.js` | site bundler and local HTTP server |
 | `NOTICES.txt` | third-party licences |
-
-The growth simulator, its parameters and the baking tools are not included.
 
 ## Licence
 

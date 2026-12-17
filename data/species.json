@@ -1,0 +1,9 @@
+{
+  "pine":    { "id": "pinus-sylvestris", "bark": "846e60", "relief": 1.00, "leaf": "56684c", "tips": "909858", "twig": "765a40", "flutter": 0.15, "teeth": 0, "sprayScale": [1.04, 0.98] },
+  "spruce":  { "id": "picea-abies",      "bark": "79726a", "relief": 0.78, "leaf": "465b44", "tips": "7c9057", "twig": "695440", "flutter": 0.12, "teeth": 0, "sprayScale": [1.14, 0.89] },
+  "birch":   { "id": "betula-pendula",   "bark": "d0cdc3", "relief": 0.66, "leaf": "778548", "tips": "a1ae5e", "twig": "63503c", "flutter": 0.80, "teeth": 20, "sprayScale": [1.03, 0.97] },
+  "rowan":   { "id": "sorbus-aucuparia", "bark": "77705f", "relief": 0.14, "leaf": "647940", "tips": "9da75e", "twig": "855941", "flutter": 0.42, "teeth": 13, "sprayScale": [0.96, 0.92] },
+  "downy":   { "id": "betula-pubescens", "bark": "c3c4b7", "relief": 0.38, "leaf": "70854f", "tips": "a2ac6a", "twig": "74553e", "flutter": 0.69, "teeth": 16, "sprayScale": [1.04, 0.94] },
+  "aspen":   { "id": "populus-tremula",  "bark": "949581", "relief": 0.36, "leaf": "668054", "tips": "a7b26a", "twig": "7b6343", "flutter": 1.69, "teeth": 13, "sprayScale": [1.12, 1.02] },
+  "alder":   { "id": "alnus-glutinosa",  "bark": "706759", "relief": 0.88, "leaf": "526c46", "tips": "89a05f", "twig": "635039", "flutter": 0.52, "teeth": 15, "sprayScale": [1.15, 1.07] }
+}
