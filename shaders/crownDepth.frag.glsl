@@ -26,7 +26,7 @@ uniform float flush;
 
 vec4 pose(float row, float age) {
 	vec2 dims = vec2(textureSize(poses, 0));
-	return textureLod(poses, (vec2(age + 61.0 * mod(row, 4.0), floor(row / 4.0)) + 0.5) / dims, 0.0);
+	return textureLod(poses, (vec2(age + (dims.x * 0.25) * mod(row, 4.0), floor(row / 4.0)) + 0.5) / dims, 0.0);
 }
 
 // Two RGBA32F texels per ring or spray card. Addresses stay fixed
@@ -37,7 +37,7 @@ vec4 descriptor(sampler2D source, int index) {
 	return texelFetch(source, ivec2(index % 256, index / 256), 0);
 }
 
-// Neighbouring trunks divide a single ordered coverage mask.
+// Neighbouring trunks divide a single ordered coverage coverage pattern.
 float forest_threshold(vec2 pixel) {
 	return fract(52.982 * fract(dot(floor(pixel), vec2(0.06711056, 0.00583715))));
 }
@@ -70,6 +70,8 @@ uniform float height_limit;
 uniform vec3 observer;
 uniform vec4 transitions;
 uniform float reach;
+// Optional transition from the last 3D level to a distant silhouette.
+uniform float distant_fade;
 
 flat in vec2 coverage;
 
@@ -84,9 +86,63 @@ vec2 band(vec3 base, float tree_scale) {
 	float far_level = smoothstep(transitions.z, transitions.w, d);
 	if (level < 0.5) return vec2(mid, 1.0);
 	if (level < 1.5) return vec2(far_level, mid);
-	return vec2(0.0, far_level);
+	return vec2(0.0, far_level * (1.0 - distant_fade));
 }
 
+#ifndef NO_SEASONS
+// Display-space leaf keys. Disabled unless the caller supplies both a
+// recording phenology and a weather year. All clocks are in fractional days.
+uniform vec4 season_tree; // spring spread, red share, evergreen, enabled
+uniform vec4 season_days; // since unfolding, colour, fall, autumn spread
+uniform vec3 spring_leaf;
+uniform vec3 summer_leaf;
+uniform vec3 early_leaf;
+uniform vec3 peak_leaf;
+uniform vec3 brown_leaf;
+uniform vec3 early_red;
+uniform vec3 peak_red;
+uniform vec3 brown_red;
+uniform float branch_snow;
+
+// Tuned optical coverage. A shallow deposit is already white. Additional
+// load mostly adds depth, while the last traces melt back to dark bark.
+float snow_covering() {
+	float bare = 1.0 - branch_snow;
+	return 1.0 - bare * bare * bare * bare * bare * bare;
+}
+
+vec3 snow_color() {
+	return vec3(0.94, 0.97, 1.0);
+}
+
+
+flat in vec4 foliage; // pigment and leaf expansion/retention
+flat in float freshness;
+
+// Projected shoots keep their individual phase. Whole sprays approximate
+// the distribution of fall dates with a wider transition about the mean.
+vec4 leaf_state(float seed, float outside, bool aggregate, out float young) {
+	float shift = aggregate ? 0.0 : (0.76 * (2.0 * seed - 1.0) + 0.24 * (1.0 - 2.0 * outside));
+	float spring = season_days.x - season_tree.x * shift;
+	if (season_tree.z > 0.5) {
+		young = smoothstep(0.0, 5.0, spring) * (1.0 - smoothstep(5.0, 42.0, spring));
+		return vec4(mix(summer_leaf, spring_leaf, 0.28 * young), 1.0);
+	}
+	float colour = season_days.y - season_days.w * shift;
+	float fall = season_days.z - season_days.w * shift;
+	float width = aggregate ? season_days.w + 1.25 : 1.25;
+	float leaves = smoothstep(0.0, 21.0, spring) * (1.0 - smoothstep(-width, width, fall));
+	young = 1.0 - smoothstep(21.0, 49.0, spring);
+	float red = aggregate ? season_tree.y : step(fract(37.17 * seed + 0.31), season_tree.y);
+	vec3 pigment = mix(summer_leaf, spring_leaf, young);
+	pigment = mix(pigment, mix(early_leaf, early_red, red), smoothstep(0.0, 5.0, colour));
+	pigment = mix(pigment, mix(peak_leaf, peak_red, red), smoothstep(5.0, 10.0, colour));
+	pigment = mix(pigment, mix(brown_leaf, brown_red, red), smoothstep(-10.0, 0.0, fall));
+	return vec4(pigment, leaves);
+}
+
+in float snow_side;
+#endif
 
 uniform sampler2D twig;
 uniform vec3 tint;

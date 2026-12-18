@@ -23,6 +23,8 @@ uniform vec2 TEXTURE_PIXEL_SIZE;
 out vec4 outputColor;
 
 
+uniform bool city_horizon;
+uniform bool plain_horizon;
 uniform sampler2D grain;
 // The distant shoreline and its reflection share a periodic silhouette.
 uniform vec3 sun_direction;
@@ -53,11 +55,15 @@ void main() {
 	color = mix(color, vec3(0.96, 0.97, 0.98), smoothstep(0.63, 1.10, billow) * 0.72);
 	color += vec3(1.0, 0.84, 0.68) * (0.13 * pow(a, 9.0) + 0.56 * pow(a, 140.0));
 	color += vec3(1.0, 0.9, 0.72) * smoothstep(0.9996, 0.9999, a);
+	// Fixed blue-grey backdrop for the plain bench. Leave contrast for snow.
+	if (plain_horizon) color *= vec3(0.61, 0.72, 0.84);
 	float theta = atan(d.x, -d.z);
 	for (int i = 0; i < 3; i++) {
+		if (city_horizon) break;
 		float offset = float(i) * 0.193;
 		float hill = ridge(theta, float(i));
 		float spires = texture(grain, vec2(theta * 50.0 / TAU, offset)).r;
+		if (plain_horizon) hill *= 0.13;
 		float line = 1.0 - smoothstep(hill, hill + 0.002, d.y - spires * 0.021);
 		color = mix(color, mix(vec3(0.81, 0.84, 0.79), vec3(0.32, 0.43, 0.45), 0.46 * float(i)), line);
 	}

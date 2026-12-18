@@ -21,14 +21,14 @@ export function tubes(bytes, poses, frames) {
   const rows = bytes.length / ringBytes;
   if (!Number.isInteger(rows) || rows * frames * 4 !== poses.length) throw Error('Invalid forest data · ring count');
   const rings = new Float32Array(rows * 8);
-  const levels = [0, MID, FAR].map(mask => {
+  const levels = [0, MID, FAR].map(levelFlags => {
     const groups = [[], [], []]; // trunk, thick limbs, fine limbs
     let base, previous, side;
     for (let row = 0; row < rows; row++) {
       const at = row * ringBytes;
       const order = bytes[at + 6], flags = bytes[at + 7];
       if (!order || (!row && !(flags & START))) throw Error('Invalid forest data · ring order');
-      if (!mask) {
+      if (!levelFlags) {
         const along = view.getUint16(at + 4, true) / 2048;
         rings.set(expandRotation(view.getUint32(at, true)), row * 8);
         rings.set([along, order === 1 ? 1 : 0, order === 1 ? Math.exp(-3.2 * along) : 0,
@@ -38,8 +38,8 @@ export function tubes(bytes, poses, frames) {
         base = previous = row;
         // Both reduced levels use triangles for every limb. Keep them
         // in a single draw even if the close level resolves six sides.
-        side = order === 1 ? 0 : !mask && (flags & THICK) ? 1 : 2;
-      } else if (!mask || (mask & flags)) {
+        side = order === 1 ? 0 : !levelFlags && (flags & THICK) ? 1 : 2;
+      } else if (!levelFlags || (levelFlags & flags)) {
         // Include the first collapsed cap beyond the current tip.
         groups[side].push({ birth: birth(poses, previous, frames),
           values: [previous, row, base, (base * 0.61803398875) % 1] });

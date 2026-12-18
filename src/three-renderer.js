@@ -3,9 +3,11 @@ import { AdditiveBlending, Color, DepthTexture, DoubleSide, GLSL3, LinearFilter,
   Mesh, NoBlending, RawShaderMaterial, Scene, UnsignedIntType, Vector3, WebGLRenderer,
   WebGLMultisampleRenderTarget, WebGLRenderTarget } from 'three/src/Three.js';
 import * as resources from './three-assets.js';
+import { labels } from './quality.js';
 import { prepare, shootsFor } from './geometry.js';
 import { View } from './view.js';
 
+const summer = { twig_width: 0, season_tree: [0, 0, 0, 0], branch_snow: 0 };
 const direction = new Vector3();
 const diagnostic = new Color(219 / 255, 224 / 255, 201 / 255);
 const bg = new Color(1, 0, 0.5);
@@ -37,7 +39,7 @@ export class Renderer extends View {
 
   constructor(gl, forest, programs, options) {
     super(gl, forest, options);
-    const driver = this.driver = new WebGLRenderer({ canvas: gl.canvas, context: gl, alpha: false });
+    const driver = this.driver = options?.driver ?? new WebGLRenderer({ canvas: gl.canvas, context: gl, alpha: false });
     // The visibility pass already emitted the reference order and transforms.
     driver.sortObjects = driver.autoClear = driver.info.autoReset = false;
     this.scene.autoUpdate = false;
@@ -45,13 +47,19 @@ export class Renderer extends View {
     for (const { gpu } of forest.records) gpu.projection.capacity = gpu.full.data.length;
     this.screen = new resources.Mesh(gl, { position: new Float32Array(9) });
     this.shaders = {};
+    const seasonal = forest.records.some(r => r.info.phenology);
     for (const [name, pair] of Object.entries(programs)) {
       const [vertexShader, fragmentShader] = pair.map(s => s.replace(/^#version 300 es\n/, ''));
       const post = name === 'shafts' || name === 'light';
       const pollen = name === 'pollen';
       const expanded = forest.records[0].path === 'mesh' && /^(bark|crown)/.test(name);
       this.shaders[name] = {
-        defines: expanded ? { EXPANDED: 1 } : {},
+        defines: {
+          ...(expanded && { EXPANDED: 1 }),
+          // The extra crown varyings can change the last bit of interpolated
+          // lighting even when the calendar is idle. Preserve forest frames.
+          ...(!seasonal && { NO_SEASONS: 1 })
+        },
         name, vertexShader, fragmentShader, glslVersion: GLSL3, side: DoubleSide,
         depthTest: !post, depthWrite: !post && !pollen, colorWrite: !name.endsWith('Depth'),
         transparent: pollen, blending: pollen ? AdditiveBlending : NoBlending
@@ -65,6 +73,9 @@ export class Renderer extends View {
     const s = this.resolution(width, height, tier);
     driver.setRenderTarget(null);
     driver.setSize(width, height, false);
+    this.downsampleOffset = labels[tier] === 'max'
+      ? [Math.max(0, s.width / gl.drawingBufferWidth - 1) / 3, Math.max(0, s.height / gl.drawingBufferHeight - 1) / 3]
+      : [0, 0];
     this.world?.dispose();
     this.rays?.dispose();
     this.world = target(s.width, s.height, this.msaa);
@@ -96,7 +107,7 @@ export class Renderer extends View {
     uniforms(this.common, {
       PROJECTION_MATRIX: camera.projectionMatrix, VIEW_MATRIX: camera.matrixWorldInverse,
       INV_VIEW_MATRIX: camera.matrixWorld, CAMERA_POSITION_WORLD: this.camera.position,
-      observer: this.observer, TIME: this.time, flush: this.age, sun_direction: this.sun,
+      observer: this.observer, TIME: this.time, sun_direction: this.sun,
       LIGHT: this.isolated ? this.isolatedLight : this.sun, lightClip: this.lightClip,
       normalBias: this.normalBias, depthBias: 0.00056 * this.light.far,
       shadow_map: this.shadow.depthTexture, shadowTexel: 1 / this.shadow.width,
@@ -137,25 +148,29 @@ export class Renderer extends View {
 
   trees(depth, portrait) {
     const list = portrait ? [portrait.record] : this.forest.records;
-    const frame = Math.ceil(this.age);
     for (const id of ['bark', 'crown']) {
       const bark = id === 'bark';
       const shader = id + (depth ? 'Depth' : '');
       for (const record of list) {
         const { gpu, info, species } = record;
+        const frame = Math.ceil(record.season?.flush ?? this.age);
         for (let level = bark ? 0 : 1; level < 3; level++) {
           if ((depth || portrait) && level !== 1) continue;
           const item = gpu.levels[level];
           const batch = depth ? gpu.shadow : item.main;
           if (!portrait && !batch.count) continue;
-          this.add(bark ? item.wood : item.crown, shader, {
+          const source = bark ? item.wood : item.crown;
+          const skipForks = bark && !record.season?.twig_width && source.ranges.length > info.metrics.length;
+          const interval = skipForks ? frame + info.metrics.length : frame;
+          this.add(source, shader, {
+            flush: this.age, ...(record.season ?? summer),
             poses: bark ? gpu.wood : item.poses, rings: gpu.rings, descriptors: item.cards,
-            level: portrait ? -1 : level,
+            level: portrait || (depth && this.forest.world.fullShadows) ? -1 : level,
             height_limit: info.metrics.at(-1).height, transitions: record.bands,
             grain: this.assets.bark, bark: gpu.bark, birch: info.id.startsWith('betula-'),
-            pine: info.id === 'pinus-sylvestris', rough_bark: species.relief,
+            pine: info.id.startsWith('pinus-'), rough_bark: species.relief,
             twig: gpu.cluster, conifer: info.needle, tint: gpu.leaf, density: species.sprayScale[level - 1]
-          }, portrait ? this.portraitTransform : batch.data, portrait ? 1 : batch.count, frame);
+          }, portrait ? this.portraitTransform : batch.data, portrait ? 1 : batch.count, interval);
         }
       }
     }
@@ -170,10 +185,11 @@ export class Renderer extends View {
         const { record, transform } = p;
         const { gpu, info, species, chunk } = record;
         if (!projected) {
-          shootsFor(p, observer, this.frustum.planes, age, reach, this.cellOnly);
+          shootsFor(p, observer, this.frustum.planes, record.season?.flush ?? age, reach, this.cellOnly);
           if (!gpu.full.count && !gpu.reduced.count) continue;
         }
         const values = {
+          flush: age, ...(record.season ?? summer),
           level: 0, reach: detail ? 3.92 * reach : 0.001, needle_reach: 3.92 * 0.48 * reach,
           grain: this.assets.bark, poses: gpu.shoots, plant: [p.x, p.y, p.z, p.scale],
           spin: [transform[4], transform[5]], height_limit: info.metrics.at(-1).height,
@@ -215,7 +231,9 @@ export class Renderer extends View {
       driver.render(this.scene, camera);
     }
     this.pass('grade', null);
-    this.add(this.screen, 'light', { ...source, shafts: rays.texture, controls, smooth_edges: this.tier !== 0 });
+    this.add(this.screen, 'light', {
+      ...source, shafts: rays.texture, controls, smooth_edges: this.tier !== 0, downsample_offset: this.downsampleOffset
+    });
     driver.render(this.scene, camera);
   }
 
@@ -239,10 +257,11 @@ export class Renderer extends View {
     driver.clear(true, true, false);
     this.trees(false);
     this.sprigs(near);
-    if (!only) {
+    if (!only && this.forest.background) this.forest.background(this);
+    else if (!only) {
       this.understory(false);
       this.add(assets.ground, 'ground', {
-        grain: assets.grain, moss_floor: assets.floor, contacts: assets.contacts, sun_slope: [sun.x / sun.y, sun.z / sun.y]
+        flush: this.age, grain: assets.grain, moss_floor: assets.floor, contacts: assets.contacts, sun_slope: [sun.x / sun.y, sun.z / sun.y]
       });
       this.add(assets.lake, 'lake');
       this.add(this.screen, 'sky');

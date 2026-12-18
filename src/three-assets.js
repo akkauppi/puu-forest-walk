@@ -27,8 +27,8 @@ export function texture(gl, data, size, { mip = false, chain = false, repeat = f
   return result;
 }
 
-export function poseTexture(gl, data) {
-  const width = 4 * 61;
+export function poseTexture(gl, data, frames = 61) {
+  const width = 4 * frames;
   const height = Math.ceil(data.length / (4 * width));
   const size = width * height * 4;
   if (size !== data.length) {

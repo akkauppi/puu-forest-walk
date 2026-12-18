@@ -1,0 +1,49 @@
+:root { color-scheme: dark; font: 14px/1.45 system-ui,sans-serif; color: #f7f5e8; --mint:#d6f59c; --glass:#102321ec }
+body { margin:0; background:#b9ccdc }
+canvas { width:100vw; height:100dvh; display:block; touch-action:none; cursor:grab; outline:none }
+canvas:active { cursor:grabbing }
+header, footer, #status, #show { position:fixed }
+header { top:0; left:0; right:0; padding:18px; display:flex; flex-wrap:wrap; gap:8px; align-items:start; justify-content:space-between; pointer-events:none }
+.brand,.tools,.panel,#status,dialog,#move { background:var(--glass); box-shadow:0 6px 24px #10161030; border:1px solid #fff2; border-radius:14px; pointer-events:auto }
+.tools,.brand,.line,#move { display:flex; align-items:center; gap:8px }
+.brand { font: bold 22px/1.1 Georgia,serif; padding:10px 16px; gap:12px }
+small { display:block; text-transform:uppercase; font:10px system-ui; letter-spacing:1.55px; margin-top:4px; color:var(--mint) }
+.tools,#move { padding:6px; gap:4px }
+select,button { color:inherit; border:0; border-radius:9px; background:#ffffff12; font:inherit; padding:7px 10px; cursor:pointer }
+button:hover,select:hover { background:#ffffff30 }
+option,optgroup { background:#142a25 }
+#hide,form button { font-size:21px; line-height:1 }
+#show { top:14px; right:14px; background:var(--glass) }
+#status { top:22%; left:50%; transform:translateX(-50%); padding:10px 18px; text-align:center }
+footer { bottom:18px; left:50%; transform:translateX(-50%); width:min(580px,95vw) }
+.panel { padding:12px 17px }
+.line { justify-content:space-between; white-space:nowrap }
+#date { font-size:19px; font-weight:600; font-variant-numeric:tabular-nums }
+#snow { color:#c6d4cd; margin-right:auto }
+#play { background:var(--mint); color:#102321; font-weight:600 }
+input { accent-color:var(--mint); cursor:pointer; vertical-align:middle }
+input[type=range] { height:20px; margin:4px 0 0; width:100%; min-width:0 }
+.months { display:grid; grid-template-columns:repeat(12,1fr); font-size:11px; color:#d5ded2; text-align:center }
+.growth { border-top:1px solid #fff2; margin-top:10px; padding-top:9px; font-size:13px }
+#ageText { min-width:84px }
+label { cursor:pointer }
+#move { width:fit-content; margin:0 auto 6px; touch-action:none; user-select:none }
+dialog { width:min(410px,80vw); padding:24px; color:inherit; max-height:72dvh }
+dialog::backdrop { background:#05141366 }
+form { float:right }
+h1 { margin:0; font: 30px Georgia,serif }
+h2 { font-size:16px }
+ul { padding-left:20px }
+a { color:var(--mint) }
+[hidden] { display:none !important }
+@media(max-width:640px) {
+  header { padding:7px; justify-content:center }
+  .brand,#snow { display:none }
+  footer { bottom:7px }
+  .panel { padding:9px }
+  .tools, .line, .growth { font-size:12px; gap:4px }
+  button,select { padding:7px 5px }
+  #date { font-size:14px }
+  #ageText { min-width:72px }
+  .months { font-size:10px }
+}

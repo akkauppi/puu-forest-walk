@@ -1,0 +1,8 @@
+[
+  { "id": "kappeli", "title": "Kappeli", "eye": [-69, 5.38, -1], "target": [-62, 8, 21] },
+  { "id": "limes", "title": "Lime rows", "eye": [-278, 6.85, 13], "target": [-168, 7.2, 8] },
+  { "id": "theatre", "title": "Swedish Theatre", "eye": [-386, 9.2, 18], "target": [-405, 11, 23] },
+  { "id": "market", "title": "Market Square", "eye": [-10, 4.34, -6], "target": [16, 5.2, 1] },
+  { "id": "park", "title": "Above the park", "eye": [-352, 56, 55], "target": [-172, 2, 6] },
+  { "id": "harbour", "title": "Above the harbour", "eye": [102, 64, 86], "target": [-65, 5, -12] }
+]

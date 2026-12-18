@@ -1,4 +1,4 @@
-name: Deploy Forest Walk to GitHub Pages
+name: Deploy Puu demos to GitHub Pages
 
 on:
   push:

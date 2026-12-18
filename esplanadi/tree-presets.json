@@ -1,0 +1,154 @@
+{
+  "Abies": {
+    "preset": "picea-abies",
+    "standIn": true
+  },
+  "Acer": {
+    "preset": "acer-platanoides",
+    "standIn": false
+  },
+  "Aesculus": {
+    "preset": "acer-platanoides",
+    "standIn": true
+  },
+  "Alnus": {
+    "preset": "alnus-glutinosa",
+    "standIn": false
+  },
+  "Amelanchier": {
+    "preset": "prunus-padus",
+    "standIn": true
+  },
+  "Betula": {
+    "preset": "betula-pendula",
+    "standIn": false
+  },
+  "Carpinus": {
+    "preset": "tilia-cordata",
+    "standIn": true
+  },
+  "Cercidiphyllum": {
+    "preset": "alnus-glutinosa",
+    "standIn": true
+  },
+  "Cornus": {
+    "preset": "salix-caprea",
+    "standIn": true
+  },
+  "Corylus": {
+    "preset": "salix-caprea",
+    "standIn": true
+  },
+  "Crataegus": {
+    "preset": "salix-caprea",
+    "standIn": true
+  },
+  "Euonymus": {
+    "preset": "salix-caprea",
+    "standIn": true
+  },
+  "Fagus": {
+    "preset": "acer-platanoides",
+    "standIn": true
+  },
+  "Fraxinus": {
+    "preset": "juglans-regia",
+    "standIn": true
+  },
+  "Juglans": {
+    "preset": "juglans-regia",
+    "standIn": false
+  },
+  "Juniperus": {
+    "preset": "picea-abies",
+    "standIn": true
+  },
+  "Laburnum": {
+    "preset": "sorbus-aucuparia",
+    "standIn": true
+  },
+  "Larix": {
+    "preset": "picea-abies",
+    "standIn": true
+  },
+  "Magnolia": {
+    "preset": "tilia-cordata",
+    "standIn": true
+  },
+  "Malus": {
+    "preset": "salix-caprea",
+    "standIn": true
+  },
+  "Ostrya": {
+    "preset": "alnus-glutinosa",
+    "standIn": true
+  },
+  "Phellodendron": {
+    "preset": "juglans-regia",
+    "standIn": true
+  },
+  "Picea": {
+    "preset": "picea-abies",
+    "standIn": false
+  },
+  "Pinus": {
+    "preset": "pinus-sylvestris",
+    "standIn": false
+  },
+  "Populus": {
+    "preset": "populus-tremula",
+    "standIn": false
+  },
+  "Prunus": {
+    "preset": "prunus-padus",
+    "standIn": false
+  },
+  "Pseudotsuga": {
+    "preset": "picea-abies",
+    "standIn": true
+  },
+  "Pyrus": {
+    "preset": "prunus-padus",
+    "standIn": true
+  },
+  "Quercus": {
+    "preset": "quercus-robur",
+    "standIn": false
+  },
+  "Salix": {
+    "preset": "salix-caprea",
+    "standIn": false
+  },
+  "Sorbus": {
+    "preset": "sorbus-aucuparia",
+    "standIn": false
+  },
+  "Syringa": {
+    "preset": "salix-caprea",
+    "standIn": true
+  },
+  "Taxus": {
+    "preset": "picea-abies",
+    "standIn": true
+  },
+  "Thuja": {
+    "preset": "picea-abies",
+    "standIn": true
+  },
+  "Tilia": {
+    "preset": "tilia-cordata",
+    "standIn": false
+  },
+  "Tsuga": {
+    "preset": "picea-abies",
+    "standIn": true
+  },
+  "Ulmus": {
+    "preset": "tilia-cordata",
+    "standIn": true
+  },
+  "*": {
+    "preset": "tilia-cordata",
+    "standIn": true
+  }
+}

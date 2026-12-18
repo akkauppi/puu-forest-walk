@@ -9,7 +9,7 @@ const types = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
-  '.png': 'image/png',
+  '.png': 'image/png', '.json': 'application/json', '.wasm': 'application/wasm',
   '.txt': 'text/plain; charset=utf-8'
 };
 
@@ -22,7 +22,12 @@ const server = createServer(async (request, response) => {
     const { pathname } = new URL(request.url, 'http://localhost');
     const parts = decodeURIComponent(pathname).slice(1).split('/');
     if (parts.some(part => part === '..' || /[\\:\0]/.test(part))) throw Error('Invalid path');
-    const file = path.join(root, ...(pathname === '/' ? ['index.html'] : parts));
+    if (pathname === '/esplanadi') {
+      response.writeHead(302, { Location: '/esplanadi/' }).end();
+      return;
+    }
+    if (!parts.at(-1)) parts[parts.length - 1] = 'index.html';
+    const file = path.join(root, ...parts);
     const info = await stat(file);
     if (!info.isFile()) throw Error('Expected a file');
     response.writeHead(200, {

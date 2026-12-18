@@ -1,6 +1,6 @@
 import { woodSurface, spraySurface } from './surfaces.js';
 import { tubes, cards } from './segments.js';
-import { decodePoses, halfPoses } from './shared/forest-poses.js';
+import { decodePoses, halfPoses, poseCodec } from './shared/forest-poses.js';
 import { readShootBasis, shootBytes, shootIndexType } from './shared/forest-shoot.js';
 
 // Both Godot and the web player consume the same compressed PUF4 recordings.
@@ -58,16 +58,22 @@ function shootInstances(bytes, trackRows) {
   return instances;
 }
 
-export async function readTree(bytes, species, path = 'shader') {
+export async function readPuf4(bytes) {
   requireData(bytes.length >= 8 && decoder.decode(bytes.subarray(0, 4)) === 'PUF4', 'expected PUF4');
-  const expected = new DataView(bytes.buffer, bytes.byteOffset, bytes.length).getUint32(4, true);
+  const expected = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(4, true);
   const expanded = await inflate(bytes.subarray(8));
   requireData(expanded.length === expected, 'decompressed length');
   const { take, floats, json, end } = blocks(expanded);
   const info = json();
   const frames = info.metrics.length;
-  requireData(info.format === 4 && info.ringCodec === 'q32-v1' && info.poseCodec === 'relative-v1' && Array.isArray(info.blocks) && info.id === species.id &&
-    frames === 61 && info.ends.at(-1) === frames - 1, 'recording metadata');
+  requireData(info.format === 4 && info.ringCodec === 'q32-v1' && info.poseCodec === poseCodec(frames) &&
+    Array.isArray(info.blocks) && frames >= 2 && frames <= 129 && info.ends.at(-1) === frames - 1, 'recording metadata');
+  return { info, frames, take, floats, end };
+}
+
+export async function readTree(bytes, species, path = 'shader', seasonal = false) {
+  const { info, frames, take, floats, end } = await readPuf4(bytes);
+  requireData(info.id === species.id, 'recording metadata');
 
   function image() {
     const data = take();
@@ -97,7 +103,9 @@ export async function readTree(bytes, species, path = 'shader') {
   const { rings, levels: groups } = tubes(take(), wood, frames);
   const mesh = path === 'mesh';
   const levels = groups.map((tubes, index) => {
-    const level = { wood: woodSurface(tubes, rings, wood, frames, index, mesh) };
+    // Leafless trees need the secondary forks even at the last level.
+    const twigs = seasonal && !!info.phenology && !info.needle && index > 0;
+    const level = { wood: woodSurface(twigs ? groups[1] : tubes, rings, wood, frames, index, mesh, twigs) };
     if (!mesh) level.tubes = tubes;
     if (!index) return level;
     const values = decodePoses(take(), frames, wood);
@@ -172,7 +180,7 @@ export function readWorld(bytes) {
 }
 
 export function measure(record, age, key) {
-  const a = Math.floor(age), b = Math.min(60, a + 1), metrics = record.info.metrics;
+  const metrics = record.info.metrics, a = Math.floor(age), b = Math.min(metrics.length - 1, a + 1);
   return metrics[a][key] + (metrics[b][key] - metrics[a][key]) * (age - a);
 }
 

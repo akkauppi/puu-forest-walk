@@ -53,8 +53,8 @@ export function prepare(gl, forest, { Mesh, table, poseTexture, texture }) {
   const assets = {
     grain: texture(gl, forest.grain, 512, tile),
     bark: texture(gl, forest.bark, 512, { ...tile, anisotropy }),
-    floor: texture(gl, forest.floor, 512, { ...tile, anisotropy }),
-    contacts: texture(gl, world.contacts, 512, { rg: true, mip: true }),
+    floor: forest.floor && texture(gl, forest.floor, 512, { ...tile, anisotropy }),
+    contacts: world.contacts && texture(gl, world.contacts, 512, { rg: true, mip: true }),
     ground: new Mesh(gl, land(world)),
     lake: new Mesh(gl, lake),
     pollen: new Mesh(gl, quad, 6),
@@ -73,23 +73,32 @@ export function prepare(gl, forest, { Mesh, table, poseTexture, texture }) {
     const capacity = placements.filter(p => p.record === record).length;
     const count = Math.max(...record.chunks.map(c => c.data.length / 16));
     const fine = new Mesh(gl, record.fine, 16);
+    const frames = record.info.metrics.length;
     record.gpu = {
       bark: color(species.bark), leaf: color(species.leaf), tips: color(species.tips), twig: color(species.twig),
       cluster: texture(gl, record.cluster, 256, { chain: true }),
       silhouette: texture(gl, record.silhouette, 256, { chain: true }),
-      rings: record.rings && table(record.rings), wood: poseTexture(gl, record.wood),
+      rings: record.rings && table(record.rings), wood: poseTexture(gl, record.wood, frames),
       levels: record.levels.map(l => ({
         wood: new Mesh(gl, l.wood, 6), crown: l.crown && new Mesh(gl, l.crown, 6),
-        poses: l.poses && poseTexture(gl, l.poses), cards: l.cards && table(l.cards.data),
+        poses: l.poses && poseTexture(gl, l.poses, frames), cards: l.cards && table(l.cards.data),
         main: batch(capacity)
       })),
-      shadow: batch(capacity), shoots: poseTexture(gl, record.shoots),
+      shadow: batch(capacity), shoots: poseTexture(gl, record.shoots, frames),
       projection: new Mesh(gl, record.projection, 16),
       fine, light: record.light === record.fine ? fine : new Mesh(gl, record.light, 16),
       full: batch(count, 16), reduced: batch(count, 16)
     };
   }
   return assets;
+}
+
+// Independent clocks need separate draw ranges, but can share the large
+// pose textures, geometry, material pools and sequential shoot scratch space.
+export function individualRecord(record) {
+  const { gpu } = record;
+  return { ...record, gpu: { ...gpu, shadow: batch(1),
+    levels: gpu.levels.map(level => ({ ...level, main: batch(1) })) } };
 }
 
 function visible(planes, x, y, z, r, h) {
@@ -110,9 +119,10 @@ function append(batch, values) {
 export function gather(forest, assets, planes, lightPlanes, observer, age, reach, omit, only) {
   const near = [];
   for (const record of forest.records) {
-    record.interval = intervalAt(record, age);
-    record.chunk = record.chunks[chunkAt(record, age)];
-    record.bands = bands(record, reach);
+    const flush = record.season?.flush ?? age;
+    record.interval = intervalAt(record, flush);
+    record.chunk = record.chunks[chunkAt(record, flush)];
+    record.bands = (forest.bands ?? bands)(record, reach);
     record.gpu.shadow.count = 0;
     for (const level of record.gpu.levels) level.main.count = 0;
   }
@@ -128,7 +138,7 @@ export function gather(forest, assets, planes, lightPlanes, observer, age, reach
     const center = y + (height + 3) * 0.5 * scale;
     const h = (height + 5) * 0.5 * scale;
     const r = (spread + 1.9) * scale;
-    if (d < end && shadows && visible(lightPlanes, x, center, z, r, h)) append(record.gpu.shadow, p.transform);
+    if ((d < end || forest.world.fullShadows) && shadows && visible(lightPlanes, x, center, z, r, h)) append(record.gpu.shadow, p.transform);
     if (!visible(planes, x, center, z, (spread + 3.6) * scale, h)) continue;
     const levels = record.gpu.levels;
     if (d < b) {
@@ -139,7 +149,7 @@ export function gather(forest, assets, planes, lightPlanes, observer, age, reach
     if (d > c) append(levels[2].main, p.transform);
   }
   for (const item of assets.templates) item.main.count = 0;
-  assets.templates[6].shadow.count = 0;
+  if (assets.templates.length) assets.templates[6].shadow.count = 0;
   if (omit.has('plants') || only) return near;
   for (const { kind, x, y, z, radius, data, count } of forest.world.patches) {
     const template = assets.templates[kind];
@@ -187,7 +197,8 @@ export function shootsFor(p, observer, planes, age, reach, cellOnly) {
   const z = (s * dx + c * dz) / (scale * scale);
   const cutoff = 3.92 * reach, needle = cutoff * 0.48;
   const limit = cutoff + 0.025;
-  const f = Math.min(59, Math.floor(age)), t = age - f;
+  const frames = record.info.metrics.length;
+  const f = Math.min(frames - 2, Math.floor(age)), t = age - f;
   const poses = record.shoots;
   for (const cell of cells) {
     if (cell.y > y + limit) break;
@@ -202,7 +213,7 @@ export function shootsFor(p, observer, planes, age, reach, cellOnly) {
       let distance = gap;
       if (!cellOnly) {
         const row = data[i + 12] + data[i + 13] * 2048;
-        const j = (row * 61 + f) * 4;
+        const j = (row * frames + f) * 4;
         const size = interpolate(poses, j + 3, t);
         if (!size) continue;
         const u = interpolate(poses, j, t), v = interpolate(poses, j + 1, t), w = interpolate(poses, j + 2, t);

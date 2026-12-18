@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Esplanadi · Puu</title>
+<link rel="icon" href="mark.png">
+<link rel="stylesheet" href="player.css">
+<body>
+<canvas aria-label="Esplanadi in Helsinki, drag to look around" tabindex="0"></canvas>
+<header>
+  <div class="brand"><img src="mark.png" width="32" height="32" alt="Puu"><div>Esplanadi<small>Helsinki · Finland</small></div></div>
+  <div class="tools">
+    <select aria-label="Camera" id="mode">
+      <option value="tour">Park orbit</option><option value="fly">Free drone</option><option value="walk">Walk</option>
+      <optgroup label="Views"></optgroup>
+    </select>
+    <select aria-label="Quality" id="quality"><option value="auto">Auto</option></select>
+    <button id="info">Credits</button>
+    <button id="hide" title="Hide controls (H)" aria-label="Hide controls">×</button>
+  </div>
+</header>
+<div id="status" role="status">Loading Helsinki…</div>
+<button id="show" hidden>Show controls</button>
+<footer>
+  <div id="move" hidden>
+    <button data-key="KeyA" aria-label="Left">←</button><button data-key="KeyW" aria-label="Forward">↑</button>
+    <button data-key="KeyS" aria-label="Back">↓</button><button data-key="KeyD" aria-label="Right">→</button>
+    <button data-key="KeyE">Up</button><button data-key="KeyQ">Down</button>
+  </div>
+  <div class="panel">
+    <div class="line"><output id="date" for="day"></output>
+      <select aria-label="Weather year" id="year"><option value="2012">2012–13</option><option value="2017">2017–18</option><option value="2019">2019–20</option></select>
+      <span id="snow"></span><button id="play">Play one year</button></div>
+    <input id="day" type="range" min="0" max="364.99" step=".01" value="35" aria-label="Date">
+    <div class="months" aria-hidden="true"><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span></div>
+    <div class="line growth"><button id="grow">Grow</button>
+      <input id="age" type="range" min="-95" max="0" step=".05" value="0" aria-label="Growth in years before register size">
+      <output for="age" id="ageText">Register size</output>
+      <label><input id="old" type="checkbox" disabled> 2017 trees</label>
+    </div>
+  </div>
+</footer>
+<dialog>
+  <form method="dialog"><button aria-label="Close">×</button></form>
+  <h1>Esplanadi</h1>
+  <p>Drag to look. Use WASD to move, E and Q to climb or descend, Shift to speed up and H to hide the controls. Walk follows the park ground. Choose Park orbit to return.</p>
+  <p>Grow rewinds and replays the trees to their register sizes. Ages are inferred mainly from trunk diameter. Weather runs from July to June, independently of the register year. The 2017 comparison loads the summer photographs with their original trees.</p>
+  <h2>Sources &amp; models</h2>
+  <p>Adapted from <a href="https://www.hel.fi/en/decision-making/information-on-helsinki/maps-and-geospatial-data/helsinki-3d">City of Helsinki, Helsinki 3D reality mesh 2017</a>, <a href="https://avoindata.suomi.fi/data/en_GB/dataset/helsingin-kaupungin-puurekisteri">Urban tree database of the City of Helsinki</a> (16 December 2026), city building footprints and public-area data, and <a href="https://en.ilmatieteenlaitos.fi/open-data">Finnish Meteorological Institute open data (Helsinki Kaisaniemi weather)</a>. All under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+  <p>The 3D mesh and tree data were modified (cleaned, simplified, trees replaced). 493 simulated trees stand at register locations. The 6,417 outer trees use silhouettes over the coarse mesh. Lime, maple and spruce have individual season models. Other deciduous trees including larch use generic timing. Pines keep their needles. Phenology constants marked tuned are ours.</p>
+  <h2>Core stand-ins</h2>
+  <ul id="substitutions"></ul>
+  <h2>Additional outer-ring stand-ins</h2>
+  <ul id="outer"></ul>
+  <p>Outer Scots pines use pinus-cembra and Lombardy poplars use populus-tremula. Unidentified broadleaves use tilia-cordata.</p>
+  <a href="../">Forest Walk</a> · <a href="NOTICES.txt">Software notices</a>
+</dialog>
+<script defer src="player.js"></script>
+</body>
+</html>

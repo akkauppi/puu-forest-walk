@@ -10,9 +10,9 @@ function buffers(value, result = new Set()) {
   return result;
 }
 
-self.onmessage = async ({ data: { bytes, species, path } }) => {
+self.onmessage = async ({ data: { bytes, species, path, seasonal } }) => {
   try {
-    const tree = await readTree(bytes, species, path);
+    const tree = await readTree(bytes, species, path, seasonal);
     self.postMessage({ id: species.id, tree }, [...buffers(tree)]);
   } catch (error) {
     self.postMessage({ id: species.id, error: error.message });

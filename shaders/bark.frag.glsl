@@ -26,7 +26,7 @@ uniform float flush;
 
 vec4 pose(float row, float age) {
 	vec2 dims = vec2(textureSize(poses, 0));
-	return textureLod(poses, (vec2(age + 61.0 * mod(row, 4.0), floor(row / 4.0)) + 0.5) / dims, 0.0);
+	return textureLod(poses, (vec2(age + (dims.x * 0.25) * mod(row, 4.0), floor(row / 4.0)) + 0.5) / dims, 0.0);
 }
 
 // Two RGBA32F texels per ring or spray card. Addresses stay fixed
@@ -38,7 +38,7 @@ vec4 descriptor(sampler2D source, int index) {
 }
 
 uniform sampler2D rings;
-// Neighbouring trunks divide a single ordered coverage mask.
+// Neighbouring trunks divide a single ordered coverage coverage pattern.
 float forest_threshold(vec2 pixel) {
 	return fract(52.982 * fract(dot(floor(pixel), vec2(0.06711056, 0.00583715))));
 }
@@ -71,6 +71,8 @@ uniform float height_limit;
 uniform vec3 observer;
 uniform vec4 transitions;
 uniform float reach;
+// Optional transition from the last 3D level to a distant silhouette.
+uniform float distant_fade;
 
 flat in vec2 coverage;
 
@@ -85,7 +87,7 @@ vec2 band(vec3 base, float tree_scale) {
 	float far_level = smoothstep(transitions.z, transitions.w, d);
 	if (level < 0.5) return vec2(mid, 1.0);
 	if (level < 1.5) return vec2(far_level, mid);
-	return vec2(0.0, far_level);
+	return vec2(0.0, far_level * (1.0 - distant_fade));
 }
 
 
@@ -94,6 +96,21 @@ uniform vec3 bark;
 uniform bool birch;
 uniform bool pine;
 uniform float rough_bark;
+uniform float twig_width;
+uniform float branch_snow;
+
+// Tuned optical coverage. A shallow deposit is already white. Additional
+// load mostly adds depth, while the last traces melt back to dark bark.
+float snow_covering() {
+	float bare = 1.0 - branch_snow;
+	return 1.0 - bare * bare * bare * bare * bare * bare;
+}
+
+vec3 snow_color() {
+	return vec3(0.94, 0.97, 1.0);
+}
+
+in float upward;
 in float height;
 in float width;
 in float shade;
@@ -167,6 +184,13 @@ void main() {
 	NORMAL = normalize(NORMAL - grad * sign(det) / max(0.0000001, abs(det)));
 	ALBEDO = albedo;
 	EMISSION = albedo * vec3(0.69, 0.71, 0.72);
+#ifndef NO_SEASONS
+	if (branch_snow > 0.0) {
+		float snowy = snow_covering() * smoothstep(0.02, 0.38, upward + 0.16 * (relief - 0.5));
+		ALBEDO = mix(ALBEDO, snow_color(), snowy);
+		EMISSION = mix(EMISSION, snow_color() * 1.01, snowy);
+	}
+#endif
 
   
     vec3 eye = CAMERA_POSITION_WORLD - vWorld;

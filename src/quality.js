@@ -1,9 +1,12 @@
 // Port of godot/forest/quality.gd. Display size, 3D resolution, MSAA and
 // foliage distance are separate settings, including during Auto transitions.
-export const labels = ['fast', 'balanced', 'high', 'ultra'];
-export const reaches = [0.70, 1, 1.27, 1.58];
-export const pixels = [589824, 1440000, 3686400, 8294400];
-const supersample = [1, 1, 1.25, 2];
+export const labels = ['fast', 'balanced', 'high', 'ultra', 'max'];
+export const reaches = [0.70, 1, 1.27, 1.58, 2.70];
+export const pixels = [589824, 1440000, 3686400, 8294400, 21233664];
+const supersample = [1, 1, 1.25, 2, 3.2];
+const shadowSizes = [2048, 2048, 4096, 4096, 8192];
+const samples = [0, 0, 2, 4, 4];
+const autoCeiling = labels.indexOf('ultra');
 
 export function targets(width, height, tier, limit = Infinity) {
   const scale = Math.min(supersample[tier], Math.sqrt(pixels[tier] / (width * height)),
@@ -11,7 +14,7 @@ export function targets(width, height, tier, limit = Infinity) {
   return {
     width: Math.max(1, Math.round(width * scale)),
     height: Math.max(1, Math.round(height * scale)),
-    shadow: Math.min(tier >= 2 ? 4096 : 2048, limit), samples: [0, 0, 2, 4][tier]
+    shadow: Math.min(shadowSizes[tier], limit), samples: samples[tier]
   };
 }
 
@@ -66,7 +69,7 @@ export class Quality {
     const slow = cost > (this.tier === 1 ? 25 : 19.5) || frame > 30;
     const spare = frame < 19.5 && cost < (timed ? 9.5 : 17.5);
     if (slow && this.tier > 0) this.votes = Math.min(0, this.votes) - (cost > 36 ? 2 : 1);
-    else if (spare && this.tier < 3 && this.hold <= 0) this.votes = Math.max(0, this.votes) + 1;
+    else if (spare && this.tier < autoCeiling && this.hold <= 0) this.votes = Math.max(0, this.votes) + 1;
     else this.votes = 0;
     if (Math.abs(this.votes) < 2) return false;
     this.tier += Math.sign(this.votes);

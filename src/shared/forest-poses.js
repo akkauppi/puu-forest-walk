@@ -7,6 +7,8 @@ var SPRAY = 3;
 var SHOOT = 4;
 var ticks = 4;
 var headerBytes = 10;
+var poseTimeBytes = (frames) => (frames - 1) * ticks > 255 ? 2 : 1;
+var poseCodec = (frames) => poseTimeBytes(frames) === 1 ? "relative-v1" : "relative-v2";
 function hasOffset(kind) {
   return kind !== BASE && kind !== SHOOT;
 }
@@ -29,17 +31,21 @@ function resolveRow(view, at, frames, row, values, support, visit) {
   if (kind === ROOT) a = b = -1;
   else check(a >= 0 && b < (support !== values ? support.length / stride : row));
   const count = view.getUint8(at++);
-  const step = hasOffset(kind) ? 9 : 3;
+  const timeBytes = poseTimeBytes(frames);
+  const time = (i) => timeBytes === 1 ? view.getUint8(i) : view.getUint16(i, true);
+  const offsets = hasOffset(kind);
+  const step = timeBytes + (offsets ? 8 : 2);
   const end = at + count * step;
-  check(count >= 2 && end <= view.byteLength && view.getUint8(at) === 0 && view.getUint8(end - step) === (frames - 1) * ticks);
+  check(count >= 2 && end <= view.byteLength && time(at) === 0 && time(end - step) === (frames - 1) * ticks);
   if (visit) visit({ row, kind, a, b, t, at, count, step });
   let first = 0, x = 0, y = 0, z = 0, w = 0;
   let f = 0;
   for (let key = 0; key < count; key++, at += step) {
-    const last = view.getUint8(at);
-    const nextX = step === 9 ? view.getInt16(at + 1, true) * scale : 0;
-    const nextY = step === 9 ? view.getInt16(at + 3, true) * scale : 0;
-    const nextZ = step === 9 ? view.getInt16(at + 5, true) * scale : 0;
+    const last = time(at);
+    const offset = at + timeBytes;
+    const nextX = offsets ? view.getInt16(offset, true) * scale : 0;
+    const nextY = offsets ? view.getInt16(offset + 2, true) * scale : 0;
+    const nextZ = offsets ? view.getInt16(offset + 4, true) * scale : 0;
     const r = view.getUint16(at + step - 2, true) * size;
     if (key) {
       check(last > first);
@@ -99,5 +105,6 @@ function halfPoses(values, frames, instances) {
 }
 export {
   decodePoses,
-  halfPoses
+  halfPoses,
+  poseCodec
 };

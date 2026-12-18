@@ -40,7 +40,32 @@ The recordings were baked by the private Puu tools.
 | Hide controls, mute, settings | H, M, F1 | |
 | Fast quality, timing, full screen | F2, F3, F11 | |
 
+Graphics quality ranges from Fast to Max. Max is opt-in for powerful GPUs, with finer detail, longer detail reach, supersampling and higher-resolution shadows.
+
 Address options: `?tour` starts a guided walk, `?quality=fast` helps on slower machines, and `?mute` starts silent.
+
+## Esplanadi
+
+**[Explore Esplanadi](https://akkauppi.github.io/puu-forest-walk/esplanadi/)** in Helsinki from a low orbit, a free drone or a walk between the limes. The demo places trees grown by Puu at real tree-register locations, with 493 central trees and 6,417 outer trees. Seasons follow real Helsinki weather years, and the 2017 city can be viewed with its original summer trees. The city assets were prepared with private tools.
+
+Drag to look around, use WASD or the on-screen arrows to move, E/Q to climb or descend, Shift to speed up and H to hide controls. Choose a fixed view or Park orbit. Select a July–June weather year, scrub the date or play a year. Grow replays the trees toward their register sizes. The age slider rewinds the trees together. Select 2017 trees to load the original summer city on demand. Auto starts at Balanced, and Max is opt-in.
+
+### Data and interpretation
+
+Adapted from [City of Helsinki, Helsinki 3D reality mesh 2017](https://www.hel.fi/en/decision-making/information-on-helsinki/maps-and-geospatial-data/helsinki-3d), [Urban tree database of the City of Helsinki](https://avoindata.suomi.fi/data/en_GB/dataset/helsingin-kaupungin-puurekisteri) (16 December 2026), city building footprints and public-area data, and [Finnish Meteorological Institute open data (Helsinki Kaisaniemi weather)](https://en.ilmatieteenlaitos.fi/open-data), all under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The 3D mesh and tree data were modified (cleaned, simplified, trees replaced). Tree ages and seasonal appearances are estimates.
+
+| Stand-in genera | Puu species |
+| --- | --- |
+| Malus, Syringa, Crataegus, Cornus, Corylus, Euonymus | Salix caprea |
+| Ulmus, Magnolia, Carpinus, unidentified broadleaves | Tilia cordata |
+| Aesculus, Fagus | Acer platanoides |
+| Larix, Abies, Juniperus, Pseudotsuga, Taxus, Thuja, Tsuga | Picea abies |
+| Fraxinus, Phellodendron | Juglans regia |
+| Cercidiphyllum, Ostrya | Alnus glutinosa |
+| Laburnum | Sorbus aucuparia |
+| Pyrus, Amelanchier | Prunus padus |
+
+Outer Scots pines use Pinus cembra and Lombardy poplars use Populus tremula. The central Swiss stone pine uses Pinus cembra.
 
 ## Run it locally
 
@@ -52,7 +77,7 @@ npm run build
 npm start
 ```
 
-Open http://127.0.0.1:4176/. The player fetches recordings over HTTP using relative URLs. The built site is in `dist/`.
+Open http://127.0.0.1:4176/ or http://127.0.0.1:4176/esplanadi/. The player fetches recordings over HTTP using relative URLs. The built site is in `dist/`.
 
 ## What is in this repository
 
@@ -62,9 +87,12 @@ Open http://127.0.0.1:4176/. The player fetches recordings over HTTP using relat
 | `src/` | readable ES modules for the decoder, Three.js r128 renderer, walking, interface and sound |
 | `shaders/` | GLSL generated from the Puu Godot forest shaders |
 | `data/` | the seven PUF4 recordings, terrain, ground cover, bark, sounds, world layout, species colours and camera views |
+| `esplanadi/` | Helsinki player, city assets, recordings, placements and weather |
 | `build.js`, `serve.js` | site bundler and local HTTP server |
 | `NOTICES.txt` | third-party licences |
 
 ## Licence
 
 The player, page and recordings in this repository are released under the [MIT licence](LICENSE). Three.js and the parts derived from Godot are under their own MIT licences, reproduced in [NOTICES.txt](NOTICES.txt).
+
+The Helsinki data are under CC BY 4.0 as credited above.

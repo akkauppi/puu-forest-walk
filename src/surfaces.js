@@ -24,7 +24,7 @@ function surface(poses, frames) {
       previous = live;
     }
   }
-  function finish() {
+  function finish(shortCounts) {
     if (position.length / 3 >= 65535) throw Error('Forest surface exceeds 16-bit vertex limit');
     // Pack the final GPU index buffer here, off the render thread.
     const index = new Uint16Array(lists.reduce((n, list) => n + list.length, 0));
@@ -35,15 +35,17 @@ function surface(poses, frames) {
       offset += list.length;
       return [start, list.length];
     });
+    // A second set of ranges stops before the supplementary twig indices.
+    if (shortCounts) ranges.push(...ranges.map(([start], i) => [start, shortCounts[i]]));
     return { position: Float32Array.from(position), uv: Float32Array.from(uv),
       uv2: Float32Array.from(uv2), index, ranges };
   }
-  return { position, vertex, add, finish };
+  return { position, vertex, add, finish, counts: () => lists.map(list => list.length) };
 }
 
-export function woodSurface(groups, rings, poses, frames, level, mesh) {
+export function woodSurface(groups, rings, poses, frames, level, mesh, twigs = false) {
   const out = surface(poses, frames);
-  const starts = new Map();
+  const starts = new Map(), forks = [];
   const radial = new Vector3();
   function ring(row, sides) {
     if (starts.has(row)) return starts.get(row);
@@ -76,9 +78,24 @@ export function woodSurface(groups, rings, poses, frames, level, mesh) {
         indices.push(x, y, y + 1, x, y + 1, x + 1);
       }
       out.add(a, b, indices, birth);
+      if (twigs && side) {
+        const faces = [];
+        // Six stations on a forked twig. UV2.y marks these vertices for
+        // bark.gdshaderinc. The shader owns the shape in both players.
+        const start = out.position.length / 3;
+        for (let j = 0; j < 6; j++) {
+          for (const sign of [-1, 1]) out.vertex(j, sign, 0, 0, 0, b, -1);
+          if (!j) continue;
+          const x = start + 2 * [0, 0, 1, 2, 1, 2][j], y = start + 2 * j;
+          faces.push(x, y, y + 1, x, y + 1, x + 1);
+        }
+        forks.push([b, faces, birth]);
+      }
     }
   }
-  return out.finish();
+  const counts = twigs && out.counts();
+  for (const [b, faces, birth] of forks) out.add(b, b, faces, birth);
+  return out.finish(counts);
 }
 
 export function spraySurface({ data, counts }, poses, frames, mesh) {

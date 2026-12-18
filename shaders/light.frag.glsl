@@ -26,15 +26,24 @@ out vec4 outputColor;
 uniform sampler2D shafts;
 uniform bool controls;
 uniform bool smooth_edges;
+uniform vec2 downsample_offset;
 
 
 
 void main() {
   vec4 COLOR;
   	vec3 rgb = texture(TEXTURE, UV).rgb;
-	// A light filter for sub-pixel needles and leaf edges. Sample across
-	// the local contrast gradient, keeping even surfaces at full detail.
-	if (smooth_edges) {
+	if (downsample_offset.x > 0.0 || downsample_offset.y > 0.0) {
+		vec2 d = downsample_offset * TEXTURE_PIXEL_SIZE;
+		// Four bilinear taps cover the wider pixel footprint when downsampling.
+		rgb = 0.25 * (
+			texture(TEXTURE, UV + vec2(-d.x, -d.y)).rgb +
+			texture(TEXTURE, UV + vec2( d.x, -d.y)).rgb +
+			texture(TEXTURE, UV + vec2(-d.x,  d.y)).rgb +
+			texture(TEXTURE, UV + d).rgb);
+	} else if (smooth_edges) {
+		// A light filter for sub-pixel needles and leaf edges. Sample across
+		// the local contrast gradient, keeping even surfaces at full detail.
 		vec2 px = TEXTURE_PIXEL_SIZE;
 		vec3 n = texture(TEXTURE, UV - vec2(0.0, px.y)).rgb;
 		vec3 s = texture(TEXTURE, UV + vec2(0.0, px.y)).rgb;
