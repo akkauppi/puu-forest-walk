@@ -2,6 +2,7 @@
 import { Frustum, Matrix4, OrthographicCamera, Vector3 } from './three.js';
 import { gather } from './geometry.js';
 import { targets } from './quality.js';
+import { portraitSpan } from './ages.js';
 
 const point = new Vector3();
 const clip = new Matrix4();
@@ -99,7 +100,7 @@ export class View {
     this.lastTree = tree;
     this.lastAge = age;
     const { width, height } = canvas;
-    const span = (tree.record.info.metrics.at(-1).height + 2) * tree.scale * 1.11;
+    const span = portraitSpan(tree);
     portrait.right = span * width / height / 2;
     portrait.left = -portrait.right;
     portrait.top = span / 2;

@@ -64,8 +64,9 @@ void main() {
 	vec4 sand = texture(grain, p * 0.89);
 	float moss = debris.r;
 	float strip = 1.0 - smoothstep(0.39, 0.98, UV.x + (soil - 0.5) * 0.81 + (moss - 0.5) * 0.67);
-	vec2 shade = texture(contacts, 0.5 + p / 128.0).rg;
-	float roots = shade.r * smoothstep(0.0, 20.0, flush);
+	vec3 shade = texture(contacts, 0.5 + p / 128.0).rgb;
+	float planted = 60.0 * shade.b / max(shade.r, 0.001);
+	float roots = shade.r * smoothstep(0.0, 20.0, flush - planted);
 	vec3 floor_tint = mix(vec3(0.18, 0.23, 0.12), vec3(0.48, 0.53, 0.30), slope + soil * 0.21);
 	float dry = smoothstep(0.48, 0.90, soil + 0.29 * (moss - 0.5) + roots * 0.38);
 	floor_tint = mix(floor_tint, vec3(0.36, 0.31, 0.22), dry);

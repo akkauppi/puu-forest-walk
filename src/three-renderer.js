@@ -153,7 +153,7 @@ export class Renderer extends View {
       const shader = id + (depth ? 'Depth' : '');
       for (const record of list) {
         const { gpu, info, species } = record;
-        const frame = Math.ceil(record.season?.flush ?? this.age);
+        const frame = Math.ceil(record.flush);
         for (let level = bark ? 0 : 1; level < 3; level++) {
           if ((depth || portrait) && level !== 1) continue;
           const item = gpu.levels[level];
@@ -163,7 +163,7 @@ export class Renderer extends View {
           const skipForks = bark && !record.season?.twig_width && source.ranges.length > info.metrics.length;
           const interval = skipForks ? frame + info.metrics.length : frame;
           this.add(source, shader, {
-            flush: this.age, ...(record.season ?? summer),
+            flush: record.flush, ...(record.season ?? summer),
             poses: bark ? gpu.wood : item.poses, rings: gpu.rings, descriptors: item.cards,
             level: portrait || (depth && this.forest.world.fullShadows) ? -1 : level,
             height_limit: info.metrics.at(-1).height, transitions: record.bands,
@@ -177,7 +177,7 @@ export class Renderer extends View {
   }
 
   sprigs(near) {
-    const { stats, observer, age, reach } = this;
+    const { stats, observer, reach } = this;
     const detail = !this.omit.has('detail');
     for (const projected of [true, false]) {
       if (!projected && !detail) break;
@@ -185,11 +185,11 @@ export class Renderer extends View {
         const { record, transform } = p;
         const { gpu, info, species, chunk } = record;
         if (!projected) {
-          shootsFor(p, observer, this.frustum.planes, record.season?.flush ?? age, reach, this.cellOnly);
+          shootsFor(p, observer, this.frustum.planes, record.flush, reach, this.cellOnly);
           if (!gpu.full.count && !gpu.reduced.count) continue;
         }
         const values = {
-          flush: age, ...(record.season ?? summer),
+          flush: record.flush, ...(record.season ?? summer),
           level: 0, reach: detail ? 3.92 * reach : 0.001, needle_reach: 3.92 * 0.48 * reach,
           grain: this.assets.bark, poses: gpu.shoots, plant: [p.x, p.y, p.z, p.scale],
           spin: [transform[4], transform[5]], height_limit: info.metrics.at(-1).height,
@@ -278,6 +278,8 @@ export class Renderer extends View {
     const driver = this.driver;
     this.portraitTarget ||= target(width, height);
     this.pass('inspect', this.portraitTarget);
+    // A cached portrait should be identical when revisiting a growth step.
+    this.common.TIME.value = 0;
     driver.setClearColor(0, 0);
     driver.clear(true, true, false);
     this.trees(false, tree);

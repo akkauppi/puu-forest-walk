@@ -127,6 +127,7 @@ async function main() {
   });
   const path = options.get('tubes') === 'mesh' ? 'mesh' : 'shader';
   const forest = await loadTrees(path);
+  forest.mixed = !options.has('even');
   message.textContent = 'Preparing the trail';
   await new Promise(requestAnimationFrame);
   const renderer = new Renderer(gl, forest, SHADERS, {

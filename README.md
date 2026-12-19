@@ -6,14 +6,16 @@
 
 A demo exploring how to **encode and render simulated tree growth** in a browser. You walk a 141 m trail through a boreal forest of 548 trees and can scrub through their lives, from planting to maturity, forwards and backwards.
 
+**Look for the young Scots pine just left of the trail.** At the opening view it has grown for three flushes, while the pine on the right has grown for 48. Click either tree to see its age, height and shape. Rewind past flush 45 and the younger pine disappears.
+
 The trees are not modelled by hand or generated from a shape grammar. They come from Puu, a tree growth simulation in which form emerges from light competition, carbon allocation and shedding. Each species was grown once, and its whole history was recorded. This repository holds the browser player and those recordings, not the simulator.
 
 ## What it explores
 
 - **Growth as data.** Each recording stores 61 growth states ("flushes") of one tree: every branch ring, foliage spray and shoot over time, including the ones that are later shed. Seven species: Scots pine, Norway spruce, silver birch, downy birch, aspen, black alder and rowan.
 - **Growth on the GPU.** The player never rebuilds geometry on the CPU while you watch. Ring and shoot tracks are packed into half-float textures, and the vertex shaders place every vertex for the current, possibly fractional, moment. Playback is smooth and reversible.
-- **A forest from a few specimens.** The 548 placed trees reuse the seven recordings with instancing, three levels of detail and per-shoot culling near the camera.
-- **One look on two engines.** The scene and shaders were authored in Godot. A narrow translator converts those shaders for Three.js, and the browser frames match the native Godot frames to within 0.56 on a 0–255 scale, averaged over 11 views.
+- **A mixed-age forest.** The timeline counts growth steps for the forest as a whole. Each tree starts at flush 0, 6, 15, 26, 37 or 45, chosen deterministically from its position. Trees of the same species and planting date share instanced draws, with three levels of detail and per-shoot culling near the camera.
+- **One look on two engines.** The scene and shaders were authored in Godot. A narrow translator converts those shaders for Three.js. In the [even-aged reference scene](https://akkauppi.github.io/puu-forest-walk/?even), the browser frames matched the native Godot frames to within 0.56 on a 0–255 scale, averaged over 11 views.
 
 ### Recording format
 
@@ -42,7 +44,7 @@ The recordings were baked by the private Puu tools.
 
 Graphics quality ranges from Fast to Max. Max is opt-in for powerful GPUs, with finer detail, longer detail reach, supersampling and higher-resolution shadows.
 
-Address options: `?tour` starts a guided walk, `?quality=fast` helps on slower machines, and `?mute` starts silent.
+Use `?tour` for a guided walk, `?quality=fast` on slower machines, `?mute` to start silent or `?even` to plant all trees together.
 
 ## Esplanadi
 
@@ -73,6 +75,7 @@ With Node.js 24, build and serve the site:
 
 ```sh
 npm ci
+npm test
 npm run build
 npm start
 ```

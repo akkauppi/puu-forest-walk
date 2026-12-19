@@ -1,5 +1,6 @@
 import { PerspectiveCamera, Ray, Vector2, Vector3 } from './three.js';
 import { measure } from './recordings.js';
+import { treeAge } from './ages.js';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -14,7 +15,7 @@ const pitch = -0.045;
 const eye = 1.63;
 
 export class Timeline {
-  age = 36;
+  age = 48;
   playing = false;
   reverse = false;
   rate = 1;
@@ -169,7 +170,8 @@ export class Walker {
     if (age > 0) {
       for (const tree of this.forest.placements) {
         if ((tree.x - this.feet.x) ** 2 + (tree.z - this.feet.y) ** 2 > 1) continue;
-        this.separate(tree.x, tree.z, 0.26 * Math.min(1, age) + measure(tree.record, age, 'radius') * tree.scale * 1.2);
+        const local = treeAge(tree.record, age);
+        if (local) this.separate(tree.x, tree.z, 0.26 * Math.min(1, local) + measure(tree.record, local, 'radius') * tree.scale * 1.2);
       }
     }
     const { rocks } = this.forest.world;
@@ -231,21 +233,23 @@ export class Walker {
   }
 
   marker(tree, age) {
-    const h = measure(tree.record, age, 'height') * tree.scale;
+    const h = measure(tree.record, treeAge(tree.record, age), 'height') * tree.scale;
     const y = lerp(Math.min(1.46, 0.53 * h), 0.85 * h, smooth(this.lift));
     return new Vector3(tree.x, tree.y + y, tree.z).project(this.camera);
   }
 
   // Screen coordinates are normalised to [-1, 1]. Match walker.gd's stem
   // capsule on the ground and the upper crown's wider hit area from above.
-  pick(x, y, age) {
-    if (!age) return null;
+  pick(x, y, flush) {
+    if (!flush) return null;
     const origin = this.camera.position;
     const ray = new Ray(origin, new Vector3(x, y, 0.5).unproject(this.camera).sub(origin).normalize());
     const stem = new Vector3(), top = new Vector3(), hit = new Vector3(), axis = new Vector3();
     let nearest = 68, choice = null;
     for (const tree of this.forest.placements) {
       const { record, scale } = tree;
+      const age = treeAge(record, flush);
+      if (!age) continue;
       const h = Math.max(0.48, measure(record, age, 'height') * scale);
       stem.set(tree.x, tree.y + (this.raised ? h * 0.59 : 0), tree.z);
       top.set(tree.x, tree.y + h, tree.z);

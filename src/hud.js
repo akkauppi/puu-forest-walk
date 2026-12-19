@@ -1,4 +1,5 @@
 import { measure } from './recordings.js';
+import { portraitSpan, treeAge } from './ages.js';
 import { labels } from './quality.js';
 
 const $ = id => document.getElementById(id);
@@ -86,7 +87,7 @@ export class Hud {
     $('card').classList.toggle('left', walker.marker(tree, clock.age).x > 0);
     text($('species'), info.label);
     text($('latin'), info.scientificName + ' · Seed ' + info.seed);
-    const span = (info.metrics.at(-1).height + 2) * tree.scale * 1.11;
+    const span = portraitSpan(tree);
     $('scale').replaceChildren();
     for (let i = 0; i < Math.floor(span * 0.91); i += span > 13 ? 5 : 2) {
       const line = document.createElement('span');
@@ -292,15 +293,22 @@ export class Hud {
   }
 
   inspect() {
-    const { renderer, walker, clock: { age } } = this.app;
+    const { renderer, walker, clock } = this.app;
     const tree = this.selected;
-    const point = walker.marker(tree, age);
-    show($('pin'), Math.max(Math.abs(point.x), Math.abs(point.y), Math.abs(point.z)) <= 1);
+    const age = treeAge(tree.record, clock.age);
+    const point = walker.marker(tree, clock.age);
+    show($('pin'), age > 0 && Math.max(Math.abs(point.x), Math.abs(point.y), Math.abs(point.z)) <= 1);
     $('pin').style.left = (point.x + 1) * 50 + '%';
     $('pin').style.top = (1 - point.y) * 50 + '%';
     if (tree === this.last.tree && age === this.last.treeAge) return;
     this.last.tree = tree;
     this.last.treeAge = age;
+    const start = tree.record.planted ?? 0;
+    const steps = Math.floor(age);
+    const label = steps < 1 ? '<1 flush' : steps === 1 ? '1 flush' : steps + ' flushes';
+    text($('tree-age'), age > 0
+      ? `Age ${label} · Planted at ${start}`
+      : `Starts growing at flush ${start}`);
     text($('height'), (tree.scale * measure(tree.record, age, 'height')).toFixed(1) + ' m');
     text($('diameter'), (tree.scale * 200 * measure(tree.record, age, 'radius')).toFixed(1) + ' cm');
     text($('shoots'), String(tree.record.info.metrics[Math.floor(age)].shoots));

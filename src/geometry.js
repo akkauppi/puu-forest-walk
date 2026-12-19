@@ -1,4 +1,5 @@
 import { bands, chunkAt, intervalAt } from './recordings.js';
+import { datedContacts, plantingAt, treeAge } from './ages.js';
 
 function land(world) {
   const { axis, heights, distances } = world;
@@ -54,7 +55,6 @@ export function prepare(gl, forest, { Mesh, table, poseTexture, texture }) {
     grain: texture(gl, forest.grain, 512, tile),
     bark: texture(gl, forest.bark, 512, { ...tile, anisotropy }),
     floor: forest.floor && texture(gl, forest.floor, 512, { ...tile, anisotropy }),
-    contacts: world.contacts && texture(gl, world.contacts, 512, { rg: true, mip: true }),
     ground: new Mesh(gl, land(world)),
     lake: new Mesh(gl, lake),
     pollen: new Mesh(gl, quad, 6),
@@ -90,15 +90,38 @@ export function prepare(gl, forest, { Mesh, table, poseTexture, texture }) {
       full: batch(count, 16), reduced: batch(count, 16)
     };
   }
+  if (forest.mixed) stagger(forest);
+  if (world.contacts) {
+    const map = forest.mixed ? datedContacts(world.contacts, placements) : world.contacts;
+    assets.contacts = texture(gl, map, 512, { rg: !forest.mixed, mip: true });
+  }
   return assets;
 }
 
 // Independent clocks need separate draw ranges, but can share the large
 // pose textures, geometry, material pools and sequential shoot scratch space.
-export function individualRecord(record) {
+export function individualRecord(record, capacity = 1) {
   const { gpu } = record;
-  return { ...record, gpu: { ...gpu, shadow: batch(1),
-    levels: gpu.levels.map(level => ({ ...level, main: batch(1) })) } };
+  return { ...record, gpu: { ...gpu, shadow: batch(capacity),
+    levels: gpu.levels.map(level => ({ ...level, main: batch(capacity) })) } };
+}
+
+// Split only after upload. Each species still has a single set of meshes
+// and textures. A pooled draw can serve any planting date on the next frame,
+// so keep the same instance capacity across all groups of the species.
+function stagger(forest) {
+  const species = forest.records.map(() => new Map());
+  for (const tree of forest.placements) {
+    const planted = plantingAt(tree.x, tree.z);
+    const groups = species[tree.kind];
+    if (!groups.has(planted)) {
+      const record = individualRecord(tree.record, tree.record.gpu.shadow.data.length / 6);
+      record.planted = planted;
+      groups.set(planted, record);
+    }
+    tree.record = groups.get(planted);
+  }
+  forest.records = species.flatMap(groups => [...groups.values()]);
 }
 
 function visible(planes, x, y, z, r, h) {
@@ -119,7 +142,8 @@ function append(batch, values) {
 export function gather(forest, assets, planes, lightPlanes, observer, age, reach, omit, only) {
   const near = [];
   for (const record of forest.records) {
-    const flush = record.season?.flush ?? age;
+    const flush = treeAge(record, age);
+    record.flush = flush;
     record.interval = intervalAt(record, flush);
     record.chunk = record.chunks[chunkAt(record, flush)];
     record.bands = (forest.bands ?? bands)(record, reach);
@@ -130,6 +154,7 @@ export function gather(forest, assets, planes, lightPlanes, observer, age, reach
   for (const p of forest.placements) {
     if (only && p !== only) continue;
     const { record, x, y, z, scale } = p;
+    if (!record.flush) continue;
     const dx = observer.x - x, dz = observer.z - z;
     const dy = Math.max(0, observer.y - y - p.top, y - observer.y);
     const d = Math.sqrt(dx * dx + dy * dy + dz * dz) / scale;

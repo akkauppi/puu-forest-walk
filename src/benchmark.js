@@ -84,6 +84,7 @@ export async function benchmark(app) {
   const means = Object.fromEntries(Object.entries(totals).map(([k, v]) => [k, v / frames]));
   const result = {
     engine: renderer.engine, adapter: renderer.adapter, quality: labels[tier], trees: placements.length,
+    mixedAges: renderer.forest.mixed,
     window: extent, render: [renderer.world.width, renderer.world.height], msaa: renderer.msaa,
     inspect: !!hud.selected, queue: queue.depth, desynchronized: !!gl.getContextAttributes().desynchronized,
     shadow: renderer.shadow.width, omit: [...renderer.omit], cellOnly: renderer.cellOnly,

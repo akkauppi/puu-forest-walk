@@ -69,9 +69,10 @@ void main() {
 	// beyond the moving shadow map, with a longer reach as trees grow.
 	float height = min(13.0, flush * 0.32);
 	vec2 p = world.xz + sun_slope * height;
-	float density = textureLod(contacts, 0.5 + p / 128.0, 4.1).r;
-	canopy = smoothstep(0.0, 17.0, flush) * smoothstep(9.0, 29.0, length(CAMERA_POSITION_WORLD - world));
-	canopy *= 0.27 + 0.55 * smoothstep(0.02, 0.29, density);
+	vec3 shade = textureLod(contacts, 0.5 + p / 128.0, 4.1).rgb;
+	float planted = 60.0 * shade.b / max(shade.r, 0.001);
+	canopy = smoothstep(0.0, 17.0, flush - planted) * smoothstep(9.0, 29.0, length(CAMERA_POSITION_WORLD - world));
+	canopy *= 0.27 + 0.55 * smoothstep(0.02, 0.29, shade.r);
 
   vWorld = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
   vNormal = mat3(MODEL_MATRIX) * NORMAL;
